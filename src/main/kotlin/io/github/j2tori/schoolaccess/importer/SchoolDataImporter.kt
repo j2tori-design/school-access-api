@@ -4,6 +4,7 @@ import io.github.j2tori.schoolaccess.domain.FacilityItem
 import io.github.j2tori.schoolaccess.domain.Grade
 import io.github.j2tori.schoolaccess.school.Disclosure
 import io.github.j2tori.schoolaccess.school.School
+import io.github.j2tori.schoolaccess.survey.SurveyReport
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.ApplicationArguments
@@ -58,6 +59,11 @@ class SchoolDataImporter(
             ops.createIndex(GeospatialIndex("location").typed(GeoSpatialIndexType.GEO_2DSPHERE)),
             ops.createIndex(Index().on("educationOffice", Sort.Direction.ASC)),
             ops.createIndex(Index().on("disclosures.year", Sort.Direction.ASC)),
+            // 멱등성 키: 같은 요청이 동시에 여러 번 와도 DB가 한 건만 받아들이게 하는 최종 방어선.
+            // 요청을 받기 전에 확실히 만들어 두려고 명시적으로 생성 (@Indexed 자동 생성과 이름을 맞춰 충돌 방지)
+            template.indexOps(SurveyReport::class.java)
+                .createIndex(Index().on("clientRequestId", Sort.Direction.ASC).unique().named("clientRequestId")),
+            template.indexOps(SurveyReport::class.java).createIndex(Index().on("schoolCode", Sort.Direction.ASC).named("schoolCode")),
         )
     }
 

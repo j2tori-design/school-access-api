@@ -1,6 +1,7 @@
 package io.github.j2tori.schoolaccess.graphql
 
 import io.github.j2tori.schoolaccess.school.NotFoundException
+import io.github.j2tori.schoolaccess.survey.IdempotencyConflictException
 import graphql.GraphQLError
 import graphql.schema.DataFetchingEnvironment
 import jakarta.validation.ConstraintViolationException
@@ -22,6 +23,7 @@ class GraphQlErrorResolver : DataFetcherExceptionResolverAdapter() {
             is NotFoundException -> ErrorType.NOT_FOUND to ex.message
             is ConstraintViolationException ->
                 ErrorType.BAD_REQUEST to ex.constraintViolations.joinToString("; ") { "${it.propertyPath}: ${it.message}" }
+            is IdempotencyConflictException -> ErrorType.BAD_REQUEST to ex.message
             is IllegalArgumentException -> ErrorType.BAD_REQUEST to ex.message
             is IllegalStateException -> ErrorType.BAD_REQUEST to ex.message
             else -> {

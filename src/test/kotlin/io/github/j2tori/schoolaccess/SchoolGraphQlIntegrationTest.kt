@@ -1,14 +1,9 @@
 package io.github.j2tori.schoolaccess
 
-import io.github.j2tori.schoolaccess.config.EmbeddedMongo
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.graphql.execution.ErrorType
 import org.springframework.graphql.test.tester.HttpGraphQlTester
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -16,22 +11,10 @@ import kotlin.test.assertTrue
  * 실제 CSV 전체(학교 1,341곳 × 5년)를 내장 MongoDB에 적재한 뒤 HTTP로 GraphQL을 호출한다.
  * 기대값은 데이터시각화 프로젝트 노트북(01_전처리, 04_최종_발표)에서 계산된 수치.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureHttpGraphQlTester
-class SchoolGraphQlIntegrationTest {
+class SchoolGraphQlIntegrationTest : IntegrationTestSupport() {
 
     @Autowired
     lateinit var graphQl: HttpGraphQlTester
-
-    companion object {
-        @JvmStatic
-        @DynamicPropertySource
-        fun mongo(registry: DynamicPropertyRegistry) {
-            val uri = EmbeddedMongo.uri()
-            registry.add("spring.mongodb.uri") { uri }
-            registry.add("spring.data.mongodb.uri") { uri }
-        }
-    }
 
     @Test
     fun `2025년 요약 지표가 분석 결과와 일치한다`() {
@@ -145,7 +128,7 @@ class SchoolGraphQlIntegrationTest {
         graphQl.document(
             """
             mutation { submitSurveyReport(input: {
-                schoolCode: "S010000752", item: ENTRANCE_DOOR, observedGrade: ADEQUATE,
+                clientRequestId: "it-mismatch-0001", schoolCode: "S010000752", item: ENTRANCE_DOOR, observedGrade: ADEQUATE,
                 note: "자동문으로 교체됨", reporter: "테스트" }) {
               disclosedGrade observedGrade mismatch disclosureYear } }
             """,
@@ -162,12 +145,12 @@ class SchoolGraphQlIntegrationTest {
     @Test
     fun `현장 조사 제보 - 잘못된 입력은 BAD_REQUEST, 없는 학교는 NOT_FOUND`() {
         graphQl.document(
-            """mutation { submitSurveyReport(input: { schoolCode: "123", item: CORRIDOR, observedGrade: NONE, reporter: "" }) { id } }""",
+            """mutation { submitSurveyReport(input: { clientRequestId: "it-invalid-0001", schoolCode: "123", item: CORRIDOR, observedGrade: NONE, reporter: "" }) { id } }""",
         ).execute()
             .errors().satisfy { assertEquals(ErrorType.BAD_REQUEST, it.single().errorType) }
 
         graphQl.document(
-            """mutation { submitSurveyReport(input: { schoolCode: "S999999999", item: CORRIDOR, observedGrade: NONE, reporter: "a" }) { id } }""",
+            """mutation { submitSurveyReport(input: { clientRequestId: "it-notfound-0001", schoolCode: "S999999999", item: CORRIDOR, observedGrade: NONE, reporter: "a" }) { id } }""",
         ).execute()
             .errors().satisfy { assertEquals(ErrorType.NOT_FOUND, it.single().errorType) }
     }

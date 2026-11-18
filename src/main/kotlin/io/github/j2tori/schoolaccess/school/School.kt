@@ -23,6 +23,10 @@ data class School(
     val foundedYear: Int?,
     val location: GeoJsonPoint?,
     val disclosures: List<Disclosure>,
+    /** 현장 제보 수. 제보가 저장될 때 $inc로 원자적으로 올린다 (읽고-더하고-쓰기 경쟁 조건 방지) */
+    val surveyReportCount: Int = 0,
+    /** 그중 공시 등급과 현장 관찰이 다른 제보 수 */
+    val surveyMismatchCount: Int = 0,
 ) {
     val openedAfter2010: Boolean? get() = foundedYear?.let { it >= 2010 }
 

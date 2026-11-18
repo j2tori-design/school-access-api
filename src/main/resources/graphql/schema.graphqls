@@ -23,7 +23,10 @@ type Query {
 }
 
 type Mutation {
-    "현장 조사 결과 제보. 최신 공시 등급과 비교한 결과(mismatch)를 돌려준다"
+    """
+    현장 조사 결과 제보. 최신 공시 등급과 비교한 결과(mismatch)를 돌려준다.
+    같은 clientRequestId로 다시 보내면 새로 저장하지 않고 처음 결과를 그대로 돌려준다 (멱등).
+    """
     submitSurveyReport(input: SurveyReportInput!): SurveyReport!
 }
 
@@ -37,6 +40,8 @@ input SchoolFilter {
 }
 
 input SurveyReportInput {
+    "클라이언트가 요청마다 새로 만드는 키 (예: UUID). 재시도할 때는 같은 값을 보낸다"
+    clientRequestId: ID!
     schoolCode: ID!
     item: FacilityItem!
     observedGrade: Grade!
@@ -68,6 +73,10 @@ type School {
     disclosures: [Disclosure!]!
     "현장 조사 제보 (여러 학교를 조회해도 DB 쿼리는 한 번: @BatchMapping)"
     surveyReports: [SurveyReport!]!
+    "현장 제보 수 (저장 시 원자적으로 증가)"
+    surveyReportCount: Int!
+    "그중 공시 등급과 다른 제보 수"
+    surveyMismatchCount: Int!
 }
 
 type Disclosure {
@@ -95,6 +104,7 @@ type Priority {
 
 type SurveyReport {
     id: ID!
+    clientRequestId: ID!
     schoolCode: ID!
     item: FacilityItem!
     observedGrade: Grade!
