@@ -6,6 +6,7 @@ import io.github.j2tori.schoolaccess.domain.PriorityCategory
 import io.github.j2tori.schoolaccess.school.Disclosure
 import io.github.j2tori.schoolaccess.school.NotFoundException
 import io.github.j2tori.schoolaccess.school.School
+import io.github.j2tori.schoolaccess.school.SchoolConnection
 import io.github.j2tori.schoolaccess.school.SchoolFilter
 import io.github.j2tori.schoolaccess.school.SchoolPage
 import io.github.j2tori.schoolaccess.school.SchoolQueryService
@@ -40,6 +41,10 @@ class SchoolGraphQlController(
     @QueryMapping
     fun schools(@Argument filter: SchoolFilter?, @Argument page: Int, @Argument size: Int): Mono<SchoolPage> =
         schools.search(filter ?: SchoolFilter(), page, size)
+
+    @QueryMapping
+    fun schoolsConnection(@Argument filter: SchoolFilter?, @Argument first: Int, @Argument after: String?): Mono<SchoolConnection> =
+        schools.searchAfter(filter ?: SchoolFilter(), first, after)
 
     @QueryMapping
     fun schoolsNear(

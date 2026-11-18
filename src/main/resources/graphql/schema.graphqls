@@ -6,8 +6,11 @@ type Query {
     "학교 한 곳 (학교코드: S + 숫자 9자리)"
     school(code: ID!): School
 
-    "조건 검색 + 페이지네이션 (size 최대 100)"
+    "조건 검색 + 페이지 번호 방식 (size 최대 100). 전체 건수·n번째 페이지 이동이 필요한 화면용"
     schools(filter: SchoolFilter, page: Int = 0, size: Int = 20): SchoolPage!
+
+    "조건 검색 + 커서 방식 (Relay Connection, first 최대 100). 무한 스크롤처럼 이어 읽는 화면용. after = 이전 응답의 pageInfo.endCursor"
+    schoolsConnection(filter: SchoolFilter, first: Int = 20, after: String): SchoolConnection!
 
     "좌표 반경 안의 학교, 가까운 순 (radiusMeters 최대 20000)"
     schoolsNear(latitude: Float!, longitude: Float!, radiusMeters: Float = 1000, limit: Int = 20): [School!]!
@@ -55,6 +58,21 @@ type SchoolPage {
     page: Int!
     size: Int!
     hasNext: Boolean!
+}
+
+type SchoolConnection {
+    edges: [SchoolEdge!]!
+    pageInfo: PageInfo!
+}
+
+type SchoolEdge {
+    cursor: String!
+    node: School!
+}
+
+type PageInfo {
+    hasNextPage: Boolean!
+    endCursor: String
 }
 
 type School {

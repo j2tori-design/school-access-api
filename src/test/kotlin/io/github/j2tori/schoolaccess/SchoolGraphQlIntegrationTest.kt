@@ -87,6 +87,39 @@ class SchoolGraphQlIntegrationTest : IntegrationTestSupport() {
     }
 
     @Test
+    fun `커서 페이지네이션 - 끝까지 이어 읽으면 중복·누락 없이 전체와 같다`() {
+        val total = graphQl.document("""{ schools(filter: { level: "특수", year: 2025 }) { totalCount } }""")
+            .execute().path("schools.totalCount").entity(Int::class.java).get()
+
+        val seen = mutableListOf<String>()
+        var after: String? = null
+        var pages = 0
+        do {
+            val afterArg = after?.let { ", after: \"$it\"" } ?: ""
+            val response = graphQl.document(
+                """{ schoolsConnection(filter: { level: "특수", year: 2025 }, first: 7$afterArg) {
+                    edges { cursor node { code } } pageInfo { hasNextPage endCursor } } }""",
+            ).execute()
+            seen += response.path("schoolsConnection.edges[*].node.code").entityList(String::class.java).get()
+            val hasNext = response.path("schoolsConnection.pageInfo.hasNextPage").entity(Boolean::class.java).get()
+            after = if (hasNext) response.path("schoolsConnection.pageInfo.endCursor").entity(String::class.java).get() else null
+            pages++
+        } while (after != null && pages < 100)
+
+        assertEquals(total, seen.size)
+        assertEquals(seen.size, seen.toSet().size, "중복 없음")
+        assertEquals(seen.sorted(), seen, "학교코드 순서")
+        assertTrue(pages > 1)
+    }
+
+    @Test
+    fun `커서 페이지네이션 - 잘못된 커서는 BAD_REQUEST`() {
+        graphQl.document("""{ schoolsConnection(after: "not-a-cursor") { pageInfo { hasNextPage } } }""")
+            .execute()
+            .errors().satisfy { assertEquals(ErrorType.BAD_REQUEST, it.single().errorType) }
+    }
+
+    @Test
     fun `검색어의 정규식 특수문자는 문자 그대로 취급한다`() {
         graphQl.document("""{ schools(filter: { nameContains: ".*" }) { totalCount } }""")
             .execute()
