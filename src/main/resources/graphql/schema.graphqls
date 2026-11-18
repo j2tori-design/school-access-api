@@ -1,0 +1,153 @@
+"""
+서울 학교 장애인 편의시설 API
+데이터: 학교 정보공시 2021~2025 (초·중·고·특수학교), 데이터시각화 프로젝트 전처리 결과
+"""
+type Query {
+    "학교 한 곳 (학교코드: S + 숫자 9자리)"
+    school(code: ID!): School
+
+    "조건 검색 + 페이지네이션 (size 최대 100)"
+    schools(filter: SchoolFilter, page: Int = 0, size: Int = 20): SchoolPage!
+
+    "좌표 반경 안의 학교, 가까운 순 (radiusMeters 최대 20000)"
+    schoolsNear(latitude: Float!, longitude: Float!, radiusMeters: Float = 1000, limit: Int = 20): [School!]!
+
+    "연결 항목 미설치가 하나뿐인 '우선 현장 점검 후보'"
+    priorityCandidates(year: Int = 2025, educationOffice: String, missingItem: FacilityItem, category: PriorityCategory): [School!]!
+
+    "한 해 전체 요약 지표"
+    accessibilitySummary(year: Int = 2025): AccessibilitySummary
+
+    "교육지원청별 지표 (11개 완비율 낮은 순)"
+    educationOfficeStats(year: Int = 2025): [OfficeStat!]!
+}
+
+type Mutation {
+    "현장 조사 결과 제보. 최신 공시 등급과 비교한 결과(mismatch)를 돌려준다"
+    submitSurveyReport(input: SurveyReportInput!): SurveyReport!
+}
+
+input SchoolFilter {
+    nameContains: String
+    level: String
+    educationOffice: String
+    openedAfter2010: Boolean
+    fullyAdequate: Boolean
+    year: Int
+}
+
+input SurveyReportInput {
+    schoolCode: ID!
+    item: FacilityItem!
+    observedGrade: Grade!
+    note: String
+    reporter: String!
+}
+
+type SchoolPage {
+    items: [School!]!
+    totalCount: Int!
+    page: Int!
+    size: Int!
+    hasNext: Boolean!
+}
+
+type School {
+    code: ID!
+    name: String!
+    level: String!
+    foundation: String!
+    educationOffice: String!
+    district: String!
+    foundedYear: Int
+    openedAfter2010: Boolean
+    latitude: Float
+    longitude: Float
+    "year를 생략하면 가장 최근 공시"
+    disclosure(year: Int): Disclosure
+    disclosures: [Disclosure!]!
+    "현장 조사 제보 (여러 학교를 조회해도 DB 쿼리는 한 번: @BatchMapping)"
+    surveyReports: [SurveyReport!]!
+}
+
+type Disclosure {
+    year: Int!
+    facilities: [FacilityStatus!]!
+    adequateCount: Int!
+    fullyAdequate: Boolean!
+    destinationInstalled: Boolean!
+    linkMissingCount: Int!
+    connectionGap: Boolean!
+    seamlessWheelchairRoute: Boolean!
+    priority: Priority
+}
+
+type FacilityStatus {
+    item: FacilityItem!
+    label: String!
+    grade: Grade!
+}
+
+type Priority {
+    missingItem: FacilityItem!
+    category: PriorityCategory!
+}
+
+type SurveyReport {
+    id: ID!
+    schoolCode: ID!
+    item: FacilityItem!
+    observedGrade: Grade!
+    disclosedGrade: Grade!
+    disclosureYear: Int!
+    mismatch: Boolean!
+    note: String
+    reporter: String!
+    createdAt: String
+}
+
+type AccessibilitySummary {
+    year: Int!
+    schoolCount: Int!
+    averageAdequateRate: Float!
+    fullyAdequateRate: Float!
+    seamlessWheelchairRouteRate: Float!
+    connectionGapCount: Int!
+    priorityCandidateCount: Int!
+    openedAfter2010Rate: Float!
+}
+
+type OfficeStat {
+    educationOffice: String!
+    schoolCount: Int!
+    fullyAdequateRate: Float!
+    seamlessWheelchairRouteRate: Float!
+    averageAdequateRate: Float!
+    priorityCandidateCount: Int!
+}
+
+enum FacilityItem {
+    ACCESS_ROAD
+    PARKING
+    LEVEL_DIFFERENCE
+    ENTRANCE_DOOR
+    CORRIDOR
+    VERTICAL_MOVEMENT
+    TOILET
+    URINAL
+    BRAILLE_BLOCK
+    GUIDANCE
+    ALARM_EVACUATION
+}
+
+enum Grade {
+    NONE
+    SIMPLE
+    ADEQUATE
+}
+
+enum PriorityCategory {
+    COMPLETE_AFTER_FIX
+    OTHER_MISSING_REMAINS
+    SIMPLE_REMAINS
+}
