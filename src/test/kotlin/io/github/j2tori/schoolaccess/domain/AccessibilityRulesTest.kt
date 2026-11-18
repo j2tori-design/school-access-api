@@ -1,7 +1,7 @@
-package com.example.schoolaccess.domain
+package io.github.j2tori.schoolaccess.domain
 
-import com.example.schoolaccess.domain.FacilityItem.*
-import com.example.schoolaccess.domain.Grade.*
+import io.github.j2tori.schoolaccess.domain.FacilityItem.*
+import io.github.j2tori.schoolaccess.domain.Grade.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

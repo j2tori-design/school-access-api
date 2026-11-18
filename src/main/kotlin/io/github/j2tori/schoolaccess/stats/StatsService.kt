@@ -1,6 +1,6 @@
-package com.example.schoolaccess.stats
+package io.github.j2tori.schoolaccess.stats
 
-import com.example.schoolaccess.domain.FacilityItem
+import io.github.j2tori.schoolaccess.domain.FacilityItem
 import org.bson.Document
 import org.springframework.data.domain.Sort
 import org.springframework.data.mongodb.core.ReactiveMongoTemplate

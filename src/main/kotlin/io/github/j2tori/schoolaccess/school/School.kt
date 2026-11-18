@@ -1,9 +1,9 @@
-package com.example.schoolaccess.school
+package io.github.j2tori.schoolaccess.school
 
-import com.example.schoolaccess.domain.AccessibilityRules
-import com.example.schoolaccess.domain.FacilityItem
-import com.example.schoolaccess.domain.Grade
-import com.example.schoolaccess.domain.PriorityInfo
+import io.github.j2tori.schoolaccess.domain.AccessibilityRules
+import io.github.j2tori.schoolaccess.domain.FacilityItem
+import io.github.j2tori.schoolaccess.domain.Grade
+import io.github.j2tori.schoolaccess.domain.PriorityInfo
 import org.springframework.data.annotation.Id
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint
 import org.springframework.data.mongodb.core.mapping.Document

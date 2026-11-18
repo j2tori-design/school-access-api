@@ -1,6 +1,6 @@
-package com.example.schoolaccess
+package io.github.j2tori.schoolaccess
 
-import com.example.schoolaccess.config.EmbeddedMongo
+import io.github.j2tori.schoolaccess.config.EmbeddedMongo
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest

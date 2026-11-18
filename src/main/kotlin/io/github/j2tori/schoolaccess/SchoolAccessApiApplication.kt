@@ -1,6 +1,5 @@
-package com.example.schoolaccess
+package io.github.j2tori.schoolaccess
 
-import com.example.schoolaccess.config.EmbeddedMongo
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
@@ -12,10 +11,7 @@ class SchoolAccessApiApplication {
     fun clock(): Clock = Clock.systemDefaultZone()
 }
 
+/** 운영 진입점. MongoDB 주소는 MONGODB_URI 환경변수로 받는다 (기본값 localhost:27017). */
 fun main(args: Array<String>) {
-    // MONGODB_URI가 없으면 내장 MongoDB를 띄워 설치 없이 바로 실행할 수 있게 한다
-    if (System.getenv("MONGODB_URI").isNullOrBlank()) {
-        EmbeddedMongo.startAndRegister()
-    }
     runApplication<SchoolAccessApiApplication>(*args)
 }

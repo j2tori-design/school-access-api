@@ -5,7 +5,7 @@ plugins {
 	id("io.spring.dependency-management") version "1.1.7"
 }
 
-group = "com.example"
+group = "io.github.j2tori"
 version = "0.0.1-SNAPSHOT"
 
 java {
@@ -28,8 +28,8 @@ dependencies {
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
 	implementation("tools.jackson.module:jackson-module-kotlin")
-	// 로컬 실행·테스트용 내장 MongoDB (운영에서는 MONGODB_URI로 실제 MongoDB/Atlas에 연결)
-	implementation("de.flapdoodle.embed:de.flapdoodle.embed.mongo:4.33.0")
+	// 테스트·로컬 실행(bootTestRun) 전용 내장 MongoDB. 운영 jar에는 포함되지 않는다
+	testImplementation("de.flapdoodle.embed:de.flapdoodle.embed.mongo:4.33.0")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-data-mongodb-reactive-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-graphql-test")

@@ -1,4 +1,4 @@
-package com.example.schoolaccess.domain
+package io.github.j2tori.schoolaccess.domain
 
 /** 학교 정보공시의 장애인 편의시설 11개 항목. label은 공시 원자료의 항목명(축약). */
 enum class FacilityItem(val label: String) {

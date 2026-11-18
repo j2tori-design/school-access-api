@@ -1,6 +1,6 @@
-package com.example.schoolaccess.graphql
+package io.github.j2tori.schoolaccess.graphql
 
-import com.example.schoolaccess.school.NotFoundException
+import io.github.j2tori.schoolaccess.school.NotFoundException
 import graphql.GraphQLError
 import graphql.schema.DataFetchingEnvironment
 import jakarta.validation.ConstraintViolationException

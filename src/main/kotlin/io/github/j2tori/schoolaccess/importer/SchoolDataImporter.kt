@@ -1,9 +1,9 @@
-package com.example.schoolaccess.importer
+package io.github.j2tori.schoolaccess.importer
 
-import com.example.schoolaccess.domain.FacilityItem
-import com.example.schoolaccess.domain.Grade
-import com.example.schoolaccess.school.Disclosure
-import com.example.schoolaccess.school.School
+import io.github.j2tori.schoolaccess.domain.FacilityItem
+import io.github.j2tori.schoolaccess.domain.Grade
+import io.github.j2tori.schoolaccess.school.Disclosure
+import io.github.j2tori.schoolaccess.school.School
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.ApplicationArguments

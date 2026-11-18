@@ -1,7 +1,7 @@
-package com.example.schoolaccess.school
+package io.github.j2tori.schoolaccess.school
 
-import com.example.schoolaccess.domain.FacilityItem
-import com.example.schoolaccess.domain.PriorityCategory
+import io.github.j2tori.schoolaccess.domain.FacilityItem
+import io.github.j2tori.schoolaccess.domain.PriorityCategory
 import org.springframework.data.domain.Sort
 import org.springframework.data.mongodb.core.ReactiveMongoTemplate
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint

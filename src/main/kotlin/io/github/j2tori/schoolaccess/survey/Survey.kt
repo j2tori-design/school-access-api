@@ -1,8 +1,8 @@
-package com.example.schoolaccess.survey
+package io.github.j2tori.schoolaccess.survey
 
-import com.example.schoolaccess.domain.FacilityItem
-import com.example.schoolaccess.domain.Grade
-import com.example.schoolaccess.school.SchoolQueryService
+import io.github.j2tori.schoolaccess.domain.FacilityItem
+import io.github.j2tori.schoolaccess.domain.Grade
+import io.github.j2tori.schoolaccess.school.SchoolQueryService
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
