@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 1) 단위 + 통합 테스트 (내장 MongoDB에 실제 CSV 전체 적재)
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew test --no-daemon
+      - name: 실패 시 테스트 리포트 업로드
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: build/reports/tests/test
+
+  # 2) Docker 이미지 → kind(로컬 Kubernetes)에 배포 → 실제 요청으로 확인
+  k8s-e2e:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 이미지 빌드
+        run: docker build -t school-access-api:local .
+      - uses: helm/kind-action@v1
+      - name: 클러스터에 배포
+        run: |
+          kind load docker-image school-access-api:local --name chart-testing
+          kubectl apply -f k8s/
+          kubectl rollout status statefulset/mongo --timeout=180s
+          kubectl rollout status deployment/school-access-api --timeout=300s
+      - name: GraphQL 요청으로 확인 (우선 점검 후보 253곳)
+        run: |
+          kubectl port-forward svc/school-access-api 8080:80 &
+          sleep 5
+          curl -sf localhost:8080/actuator/health/readiness
+          result=$(curl -sf localhost:8080/graphql -H 'Content-Type: application/json' \
+            -d '{"query":"{ accessibilitySummary(year: 2025) { schoolCount priorityCandidateCount } }"}')
+          echo "$result"
+          echo "$result" | jq -e '.data.accessibilitySummary.priorityCandidateCount == 253'
+      - name: 실패 시 Pod 상태·로그
+        if: failure()
+        run: |
+          kubectl get pods -o wide
+          kubectl describe pods
+          kubectl logs -l app=school-access-api --tail=200 --prefix

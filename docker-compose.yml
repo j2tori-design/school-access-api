@@ -1,0 +1,21 @@
+# 로컬에서 실제 MongoDB와 함께 띄우기: docker compose up --build
+# GraphiQL: http://localhost:8080/graphiql
+services:
+  mongo:
+    image: mongo:7.0
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    image: school-access-api:local
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/school_access
+    ports:
+      - "8080:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy

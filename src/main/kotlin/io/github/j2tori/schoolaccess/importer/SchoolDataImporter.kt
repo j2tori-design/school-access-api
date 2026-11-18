@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
 import org.springframework.core.io.Resource
+import org.springframework.dao.DuplicateKeyException
 import org.springframework.data.domain.Sort
 import org.springframework.data.mongodb.core.ReactiveMongoTemplate
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint
@@ -50,6 +51,12 @@ class SchoolDataImporter(
                     val schools = parse()
                     template.insertAll(schools).count()
                         .doOnNext { log.info("학교 {}곳 적재 완료", it) }
+                        // 여러 Pod가 동시에 빈 DB를 보고 적재를 시작한 경우: _id(학교코드) 충돌로 늦은 쪽이 실패한다.
+                        // 먼저 시작한 인스턴스가 적재 중이므로 늦은 쪽은 건너뛰고 정상 기동한다.
+                        .onErrorResume(DuplicateKeyException::class.java) {
+                            log.warn("다른 인스턴스가 이미 적재 중이어서 건너뜁니다")
+                            Mono.just(0L)
+                        }
                 }
             }
 
