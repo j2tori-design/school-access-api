@@ -39,6 +39,36 @@
 - 파생 지표(`fullyAdequate`, `connectionGap`, `priority` 등)는 적재할 때 도메인 규칙으로 계산해 저장합니다. 분석 정의가 바뀌면 `AccessibilityRules` 한 곳만 고치면 됩니다. 단, 적재는 DB가 비어 있을 때만 하므로 이미 적재된 DB는 비우고 다시 적재해야 합니다.
 - 학교 수는 1,341곳(초·중·고·특수), 공시 연도는 2021~2025입니다.
 
+## 품질 보증 방식
+
+테스트는 모두 30개이고, push·PR마다 GitHub Actions에서 실행합니다. 통합 테스트는 실제 CSV 전체(학교 1,341곳 × 5년)를 내장 MongoDB에 적재한 애플리케이션에 HTTP로 GraphQL을 보냅니다.
+
+| 종류 | 개수 | 확인하는 것 | 위치 |
+|---|---|---|---|
+| 단위 (도메인 규칙) | 8 | 완비·휠체어 경로·연결 공백·우선 점검 후보 판정 규칙, 항목이 빠진 입력 거부 | `domain/AccessibilityRulesTest` |
+| 통합 (지표·조회) | 13 | 분석 노트북 수치 재현(82.0% · 37.4% · 57.0% · 후보 253 = 89 + 36 + 128), 필터·페이지네이션, 커서로 끝까지 읽으면 중복·누락 없음, 정규식 특수문자 검색, 반경 검색 정렬, 오류 분류(BAD_REQUEST · NOT_FOUND) | `SchoolGraphQlIntegrationTest` |
+| 통합 (동시성·멱등성) | 3 | 같은 제보 10번 동시 → 1건만 저장, 다른 제보 20개 동시 → 카운터 누락 없음, 같은 키에 다른 내용 → BAD_REQUEST | `survey/SurveyIdempotencyTest` |
+| 계약 (공개한 사용법) | 5 | README "쿼리 예시"의 연산 5개가 현재 스키마로 검증되고, 조회 4개는 실제 실행해 오류가 없는지. 뮤테이션은 공유 DB를 바꾸지 않도록 검증만 | `contract/DocumentedQueryContractTest` |
+| 스키마 스냅샷 | 1 | 노출 스키마가 커밋된 스냅샷(`src/test/resources/snapshots/schema.graphqls`)과 같은지. 필드 삭제·타입·nullable 변경이 리뷰 없이 들어가는 것을 막음. 의도한 변경은 `./gradlew test -PupdateSnapshots`로 갱신해 diff와 함께 커밋 | `contract/SchemaSnapshotTest` |
+
+계약·스냅샷 테스트가 실제로 잡는지 확인한 것: 스키마에서 필드 하나(`surveyMismatchCount`)를 지우면 스냅샷 테스트가 그 줄을 "스냅샷에만 있음"으로 보여 주며 실패하고, README 예시에 없는 필드를 넣으면 해당 연산의 계약 테스트가 `FieldUndefined`로 실패합니다.
+
+**CI 단계** (`.github/workflows/ci.yml`)
+
+```mermaid
+flowchart LR
+    T["test<br/>./gradlew test (30개)"] --> S["요약 표<br/>클래스별 개수·실패·시간"]
+    T --> A["아티팩트 (항상)<br/>JUnit XML · HTML 리포트 · 스냅샷 차이"]
+    T --> B["k8s-e2e<br/>이미지 빌드 → kind 배포"]
+    B --> K["스모크 테스트<br/>readiness → GraphQL 요청"]
+```
+
+| 단계 | 확인하는 것 |
+|---|---|
+| test | 테스트 30개. 결과를 작업 요약에 클래스별 표로 남기고, JUnit XML·HTML 리포트·스냅샷 차이 파일을 성공·실패와 관계없이 아티팩트로 업로드 |
+| k8s-e2e 배포 | Docker 이미지 빌드 → kind 클러스터에 MongoDB와 API 배포 → 두 롤아웃 완료 대기 |
+| 스모크 테스트 | `/actuator/health/readiness`가 응답하고(적재가 끝남), 배포된 API에 GraphQL로 2025년 요약을 물어 **우선 점검 후보가 253곳**인지 확인. 실패하면 Pod 상태와 로그를 출력 |
+
 ## 실행
 
 | 방법 | 명령 | 필요한 것 |
@@ -50,7 +80,7 @@
 
 - 처음 뜰 때 학교 공시 CSV를 적재하고, 이미 데이터가 있으면 건너뜁니다.
 - GraphiQL: http://localhost:8080/graphiql
-- 테스트: `./gradlew test` — 단위 8개 + 통합 16개 (내장 MongoDB에 실제 CSV 전체 적재)
+- 테스트: `./gradlew test` — 30개 (단위 8 · 통합 16 · 계약 5 · 스키마 스냅샷 1, 내장 MongoDB에 실제 CSV 전체 적재)
 
 ## 쿼리 예시
 

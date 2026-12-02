@@ -48,6 +48,9 @@ kotlin {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+	// 스키마 스냅샷 갱신: ./gradlew test -PupdateSnapshots (의도한 스키마 변경일 때만)
+	systemProperty("updateSnapshots", project.hasProperty("updateSnapshots").toString())
+	systemProperty("projectDir", project.projectDir.absolutePath)
 }
 
 // 실행 가능한 jar 하나만 고정된 이름으로 만든다 (Dockerfile에서 COPY하기 쉽게, plain jar는 생략)

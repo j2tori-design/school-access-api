@@ -1,0 +1,175 @@
+type AccessibilitySummary {
+  averageAdequateRate: Float!
+  connectionGapCount: Int!
+  fullyAdequateRate: Float!
+  openedAfter2010Rate: Float!
+  priorityCandidateCount: Int!
+  schoolCount: Int!
+  seamlessWheelchairRouteRate: Float!
+  year: Int!
+}
+
+type Disclosure {
+  adequateCount: Int!
+  connectionGap: Boolean!
+  destinationInstalled: Boolean!
+  facilities: [FacilityStatus!]!
+  fullyAdequate: Boolean!
+  linkMissingCount: Int!
+  priority: Priority
+  seamlessWheelchairRoute: Boolean!
+  year: Int!
+}
+
+type FacilityStatus {
+  grade: Grade!
+  item: FacilityItem!
+  label: String!
+}
+
+type Mutation {
+  """
+  현장 조사 결과 제보. 최신 공시 등급과 비교한 결과(mismatch)를 돌려준다.
+  같은 clientRequestId로 다시 보내면 새로 저장하지 않고 처음 결과를 그대로 돌려준다 (멱등).
+  """
+  submitSurveyReport(input: SurveyReportInput!): SurveyReport!
+}
+
+type OfficeStat {
+  averageAdequateRate: Float!
+  educationOffice: String!
+  fullyAdequateRate: Float!
+  priorityCandidateCount: Int!
+  schoolCount: Int!
+  seamlessWheelchairRouteRate: Float!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Priority {
+  category: PriorityCategory!
+  missingItem: FacilityItem!
+}
+
+"""
+서울 학교 장애인 편의시설 API
+데이터: 학교 정보공시 2021~2025 (초·중·고·특수학교), 데이터시각화 프로젝트 전처리 결과
+"""
+type Query {
+  "한 해 전체 요약 지표"
+  accessibilitySummary(year: Int = 2025): AccessibilitySummary
+  "교육지원청별 지표 (11개 완비율 낮은 순)"
+  educationOfficeStats(year: Int = 2025): [OfficeStat!]!
+  "연결 항목 미설치가 하나뿐인 '우선 현장 점검 후보'"
+  priorityCandidates(category: PriorityCategory, educationOffice: String, missingItem: FacilityItem, year: Int = 2025): [School!]!
+  "학교 한 곳 (학교코드: S + 숫자 9자리)"
+  school(code: ID!): School
+  "조건 검색 + 페이지 번호 방식 (size 최대 100). 전체 건수·n번째 페이지 이동이 필요한 화면용"
+  schools(filter: SchoolFilter, page: Int = 0, size: Int = 20): SchoolPage!
+  "조건 검색 + 커서 방식 (Relay Connection, first 최대 100). 무한 스크롤처럼 이어 읽는 화면용. after = 이전 응답의 pageInfo.endCursor"
+  schoolsConnection(after: String, filter: SchoolFilter, first: Int = 20): SchoolConnection!
+  "좌표 반경 안의 학교, 가까운 순 (radiusMeters 최대 20000)"
+  schoolsNear(latitude: Float!, limit: Int = 20, longitude: Float!, radiusMeters: Float = 1000): [School!]!
+}
+
+type School {
+  code: ID!
+  "year를 생략하면 가장 최근 공시"
+  disclosure(year: Int): Disclosure
+  disclosures: [Disclosure!]!
+  district: String!
+  educationOffice: String!
+  foundation: String!
+  foundedYear: Int
+  latitude: Float
+  level: String!
+  longitude: Float
+  name: String!
+  openedAfter2010: Boolean
+  "그중 공시 등급과 다른 제보 수"
+  surveyMismatchCount: Int!
+  "현장 제보 수 (저장 시 원자적으로 증가)"
+  surveyReportCount: Int!
+  "현장 조사 제보 (여러 학교를 조회해도 DB 쿼리는 한 번: @BatchMapping)"
+  surveyReports: [SurveyReport!]!
+}
+
+type SchoolConnection {
+  edges: [SchoolEdge!]!
+  pageInfo: PageInfo!
+}
+
+type SchoolEdge {
+  cursor: String!
+  node: School!
+}
+
+type SchoolPage {
+  hasNext: Boolean!
+  items: [School!]!
+  page: Int!
+  size: Int!
+  totalCount: Int!
+}
+
+type SurveyReport {
+  clientRequestId: ID!
+  createdAt: String
+  disclosedGrade: Grade!
+  disclosureYear: Int!
+  id: ID!
+  item: FacilityItem!
+  mismatch: Boolean!
+  note: String
+  observedGrade: Grade!
+  reporter: String!
+  schoolCode: ID!
+}
+
+enum FacilityItem {
+  ACCESS_ROAD
+  ALARM_EVACUATION
+  BRAILLE_BLOCK
+  CORRIDOR
+  ENTRANCE_DOOR
+  GUIDANCE
+  LEVEL_DIFFERENCE
+  PARKING
+  TOILET
+  URINAL
+  VERTICAL_MOVEMENT
+}
+
+enum Grade {
+  ADEQUATE
+  NONE
+  SIMPLE
+}
+
+enum PriorityCategory {
+  COMPLETE_AFTER_FIX
+  OTHER_MISSING_REMAINS
+  SIMPLE_REMAINS
+}
+
+input SchoolFilter {
+  educationOffice: String
+  fullyAdequate: Boolean
+  level: String
+  nameContains: String
+  openedAfter2010: Boolean
+  year: Int
+}
+
+input SurveyReportInput {
+  "클라이언트가 요청마다 새로 만드는 키 (예: UUID). 재시도할 때는 같은 값을 보낸다"
+  clientRequestId: ID!
+  item: FacilityItem!
+  note: String
+  observedGrade: Grade!
+  reporter: String!
+  schoolCode: ID!
+}

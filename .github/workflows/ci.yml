@@ -21,12 +21,35 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew test --no-daemon
-      - name: 실패 시 테스트 리포트 업로드
-        if: failure()
+      - name: 테스트 결과 요약 (클래스별 개수·실패·시간)
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          rows, tot = [], [0, 0, 0, 0.0]
+          for f in sorted(glob.glob("build/test-results/test/*.xml")):
+              r = ET.parse(f).getroot()
+              t, fl, sk, tm = int(r.get("tests")), int(r.get("failures")) + int(r.get("errors")), int(r.get("skipped")), float(r.get("time"))
+              rows.append(f"| {r.get('name').split('.')[-1]} | {t} | {fl} | {sk} | {tm:.1f}s |")
+              tot = [tot[0] + t, tot[1] + fl, tot[2] + sk, tot[3] + tm]
+          print("### 테스트 결과")
+          print("")
+          print("| 클래스 | 테스트 | 실패 | 건너뜀 | 시간 |")
+          print("|---|---|---|---|---|")
+          for row in rows:
+              print(row)
+          print(f"| **합계** | **{tot[0]}** | **{tot[1]}** | **{tot[2]}** | **{tot[3]:.1f}s** |")
+          PY
+      - name: 테스트 리포트 업로드 (JUnit XML · HTML · 스키마 스냅샷 차이)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-report
-          path: build/reports/tests/test
+          path: |
+            build/test-results/test
+            build/reports/tests/test
+            build/snapshots
+          if-no-files-found: ignore
 
   # 2) Docker 이미지 → kind(로컬 Kubernetes)에 배포 → 실제 요청으로 확인
   k8s-e2e:
